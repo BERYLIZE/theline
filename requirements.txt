@@ -1,0 +1,12 @@
+# Core pipeline — no LangChain needed; direct clients keep latency minimal
+openai>=1.40
+pydantic>=2.7
+python-dotenv>=1.0
+nvidia-riva-client>=2.16
+aiortc>=1.9
+aiohttp>=3.9
+av>=12.0
+numpy>=1.26
+
+# MuseTalk backend (only on the GPU box; see scripts/setup_musetalk.sh)
+# torch / torchvision per your CUDA version, plus MuseTalk's own requirements.

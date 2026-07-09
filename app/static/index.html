@@ -1,0 +1,46 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>theline — live avatar</title>
+  <style>
+    body { margin:0; background:#0b0d10; color:#e6e8ea; font:15px system-ui; display:grid; place-items:center; min-height:100vh; }
+    video { width:512px; max-width:90vw; border-radius:12px; background:#000; }
+    button { margin-top:16px; padding:10px 24px; border:0; border-radius:8px; background:#3b82f6; color:#fff; font-size:15px; cursor:pointer; }
+    button:disabled { background:#334; }
+    #status { margin-top:8px; opacity:.7; }
+  </style>
+</head>
+<body>
+  <div>
+    <video id="avatar" autoplay playsinline></video>
+    <div style="text-align:center">
+      <button id="start">Start conversation</button>
+      <div id="status">idle</div>
+    </div>
+  </div>
+  <script>
+    const status = (t) => document.getElementById('status').textContent = t;
+    document.getElementById('start').onclick = async (e) => {
+      e.target.disabled = true;
+      status('requesting mic…');
+      const mic = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const pc = new RTCPeerConnection();
+      mic.getTracks().forEach(t => pc.addTrack(t, mic));
+      pc.addTransceiver('video', { direction: 'recvonly' });
+      pc.addTransceiver('audio', { direction: 'recvonly' });
+      const media = new MediaStream();
+      pc.ontrack = (ev) => { media.addTrack(ev.track); document.getElementById('avatar').srcObject = media; };
+      status('connecting…');
+      const offer = await pc.createOffer();
+      await pc.setLocalDescription(offer);
+      await new Promise(r => pc.iceGatheringState === 'complete' ? r() :
+        pc.addEventListener('icegatheringstatechange', () => pc.iceGatheringState === 'complete' && r()));
+      const resp = await fetch('/offer', { method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ sdp: pc.localDescription.sdp, type: pc.localDescription.type }) });
+      await pc.setRemoteDescription(await resp.json());
+      status('live — speak!');
+    };
+  </script>
+</body>
+</html>

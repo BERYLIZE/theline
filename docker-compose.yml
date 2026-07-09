@@ -1,0 +1,17 @@
+services:
+  theline:
+    build: .
+    env_file: .env
+    ports:
+      - "8010:8010"
+    volumes:
+      - ./third_party:/app/third_party
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    # For WebRTC media (UDP), host networking is simplest on a rented GPU box:
+    network_mode: host
